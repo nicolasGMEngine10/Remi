@@ -1,2 +1,4 @@
 .DS_Store
-.claude/settings.local.json
+.claude/
+# Kept on this Mac only: screenshots with real health data
+private/

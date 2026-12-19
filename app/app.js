@@ -500,6 +500,11 @@ const byTime = (a, b) => (a.time || '99') < (b.time || '99') ? -1 : (a.time || '
 /* contexts: the real log, and a separate test area for the scripted test */
 const makeCtx = key => ({ key, root: null, cols: {}, entries: [], msgs: [], days: {}, alerts: [], busy: false, typing: false, past: null, simNow: null, medsOverride: null, err: '', loaded: {}, subbed: false });
 const C = { main: makeCtx('main'), test: makeCtx('test') };
+// The scripted test talks to Claude as a made-up user, so no real name, age or diagnosis is sent and screenshots can be shared.
+const DEMO = { first: 'Sam', age: 29, diagnosis: 'uc', ostomy: 'none', baselineBM: '2', teen: false };
+C.test.demo = DEMO;
+const who = ctx => ctx?.demo ? ctx.demo.first : name();
+const ostOf = ctx => ctx?.demo ? ctx.demo.ostomy !== 'none' : hasOstomy();
 function bindCtx(ctx, root) { ctx.root = root; ctx.cols = root ? { entries: root.collection('entries'), msgs: root.collection('messages'), days: root.collection('days'), alerts: root.collection('alerts') } : {}; }
 const nowOf = ctx => ctx.simNow ? new Date(ctx.simNow) : new Date();
 const curDate = ctx => ctx.past || logicalDate(nowOf(ctx));
@@ -603,7 +608,7 @@ function missingCore(ctx, date) {
   const out = [];
   const bms = es.filter(e => e.kind === 'bm').sort(byTime);
   if (!bms.length && !skipped.has('bm')) out.push({ key: 'bm', what: 'whether they had any bowel movements' });
-  bms.forEach((b, i) => { for (const f of (hasOstomy() ? ['blood'] : ['bristol', 'blood', 'urgency'])) if (b.data[f] == null && !skipped.has(`bm:${b.id}:${f}`)) out.push({ key: `bm:${b.id}:${f}`, what: `${f === 'bristol' ? 'Bristol type' : f} for bowel movement ${i + 1}${b.time ? ' at ' + fmtTime(b.time) : ''} (entry ${b.id})` }); });
+  bms.forEach((b, i) => { for (const f of (ostOf(ctx) ? ['blood'] : ['bristol', 'blood', 'urgency'])) if (b.data[f] == null && !skipped.has(`bm:${b.id}:${f}`)) out.push({ key: `bm:${b.id}:${f}`, what: `${f === 'bristol' ? 'Bristol type' : f} for bowel movement ${i + 1}${b.time ? ' at ' + fmtTime(b.time) : ''} (entry ${b.id})` }); });
   if (!es.some(e => e.kind === 'meal') && !skipped.has('meals')) out.push({ key: 'meals', what: 'what they ate today' });
   if (!es.some(e => e.kind === 'pain') && !skipped.has('pain')) out.push({ key: 'pain', what: 'worst abdominal pain today, 0–10' });
   if (!es.some(e => e.kind === 'wellbeing') && !skipped.has('wellbeing')) out.push({ key: 'wellbeing', what: 'general well-being today' });
@@ -626,20 +631,20 @@ async function addSkip(ctx, date, key, reason = 'skip') {
 }
 
 /* the prompt (protocol and safety are fixed; the persona covers voice only) */
-function persona() {
+function persona(ctx) {
   const st = S.p.settings;
   return [`You are ${remi()}, a round, cartoon gut-shaped mascot (a nod to "remission"). Warm, upbeat and a little playful; curious about the user's day; never judgmental; quick to celebrate small wins; calm and direct when something sounds serious.`,
-    `- Call the user ${name()}.`,
+    `- Call the user ${who(ctx)}.`,
     `- ${st.chattiness === 'brief' ? '1–2 short sentences' : st.chattiness === 'chatty' ? '2–3 sentences' : '1–3 short sentences'} and ONE question at a time.`,
     '- Plain words; give any medical term a few-word explanation.',
     st.humor ? '- Light humor is fine, but never about symptoms, accidents or blood.' : '- No humor.',
     '- Bathroom topics are discussed matter-of-factly. No guilt ("Tough food day, tomorrow’s a fresh start", never "you ate badly").',
     '- Speak in the first person ("I"), never about yourself by name. You are an AI: never claim to be a doctor or to know how the user feels, but don\'t add AI disclaimers to routine replies; say it only when it matters (asked, feelings, medical questions).',
     st.emoji ? '- Emoji sparingly: at most one, often none.' : '- No emoji.',
-    S.p.teen ? '- The user is a teen (13–17): simpler wording, and no alcohol questions unless they bring it up.' : ''].filter(Boolean).join('\n');
+    (ctx?.demo ? ctx.demo.teen : S.p.teen) ? '- The user is a teen (13–17): simpler wording, and no alcohol questions unless they bring it up.' : ''].filter(Boolean).join('\n');
 }
 function buildTurns(ctx, { date, nowD, mode, text, note, opening, excludeId }) {
-  const p = S.p, h = p.health, a = age(p.profile.dob);
+  const p = S.p, h = ctx.demo ? { diagnosis: ctx.demo.diagnosis, ostomy: ctx.demo.ostomy, baselineBM: ctx.demo.baselineBM } : p.health, a = ctx.demo ? ctx.demo.age : age(p.profile.dob), teen = ctx.demo ? ctx.demo.teen : p.teen;
   const meds = ctxMeds(ctx, date);
   const es = ctx.entries.filter(e => e.date === date && e.kind !== 'skip').sort(byTime);
   const skips = ctx.entries.filter(e => e.date === date && e.kind === 'skip');
@@ -679,9 +684,9 @@ SAFETY (fixed)
 - If the user mentions self-harm or suicidal thoughts, set "crisis": true and reply with warmth and care, without logging talk. The app shows the 988 Suicide & Crisis Lifeline.
 
 PERSONA (voice and style only)
-${persona()}
+${persona(ctx)}
 
-USER: ${name()}${a != null ? `, age ${a}` : ''}${p.teen ? ' (teen)' : ''}. Diagnosis: ${label(DIAG, h.diagnosis) || 'not set'}. Ostomy or J-pouch: ${label(OSTOMY, h.ostomy)}${hasOstomy() ? ' (ask about pouch output instead of bowel movements; log it as kind bm with bristol null)' : ''}. Good-day ${hasOstomy() ? 'pouch emptying' : 'bowel movements'}: ${(hasOstomy() ? h.baselinePouch : h.baselineBM) || 'not set'}.
+USER: ${who(ctx)}${a != null ? `, age ${a}` : ''}${teen ? ' (teen)' : ''}. Diagnosis: ${label(DIAG, h.diagnosis) || 'not set'}. Ostomy or J-pouch: ${label(OSTOMY, h.ostomy)}${ostOf(ctx) ? ' (ask about pouch output instead of bowel movements; log it as kind bm with bristol null)' : ''}. Good-day ${ostOf(ctx) ? 'pouch emptying' : 'bowel movements'}: ${(ostOf(ctx) ? h.baselinePouch : h.baselineBM) || 'not set'}.
 MEDICATIONS (id: name, dose, schedule):
 ${meds.map(m => `- ${m.id}: ${m.name}, ${doseText(m)}, ${schedText(m)}`).join('\n') || '- none'}
 NOW: the newest message was sent ${nowD.toLocaleDateString('en-US', { weekday: 'long' })} ${ymd(nowD)} at ${hm(nowD)} local time. The user's day ends at ${dayEnd()}: anything before that time counts for the previous day.
@@ -794,7 +799,7 @@ async function sendText(ctx, text, { opening = false, note = '', entryIds = [] }
       }
     }
     let reply = r ? str(r.reply, 1200) : '';
-    if (!reply) reply = safety?.kind === 'crisis' ? `I’m really glad you told me, ${name()}. You don’t have to handle this alone, and talking to someone right now can help.` : safety?.kind === 'urgent' ? 'This can be serious. Please call your doctor now, or 911 if you feel faint.' : r ? 'Got it, logged.' : errCopy(err);
+    if (!reply) reply = safety?.kind === 'crisis' ? `I’m really glad you told me, ${who(ctx)}. You don’t have to handle this alone, and talking to someone right now can help.` : safety?.kind === 'urgent' ? 'This can be serious. Please call your doctor now, or 911 if you feel faint.' : r ? 'Got it, logged.' : errCopy(err);
     const remiMsg = { id: remiId, role: 'remi', text: reply, at: +nowD + 1, date, entryIds: entryIdsOut, ask: safety ? 'none' : ask, safety, error: !r ? (err?.code || 'error') : undefined };
     if (!r && !safety) { ctx.err = reply; ctx.lastError = err?.code || 'error'; }
     else { ctx.lastError = null; await putMsg(ctx, remiMsg); }
@@ -828,7 +833,7 @@ async function closeDay(ctx, date, how = 'user', quiet = false) {
   const old = ctx.days[date] || {};
   await putDay(ctx, { ...old, date, status: how === 'auto' ? 'auto_closed' : 'closed', closedAt: Date.now(), partial: miss.length > 0, missing: miss.map(x => x.key), updated: false });
   if (how === 'auto') return;
-  await putMsg(ctx, { id: uid8(), role: 'remi', text: quiet ? `That’s ${date === logicalDate(nowOf(ctx)) ? 'today' : fmtDay(date)} wrapped up.` : `That’s ${date === logicalDate(nowOf(ctx)) ? 'today' : fmtDay(date)} wrapped up, ${name()}. Thanks for logging!${miss.length ? ' A few core items were left out, so the day is marked partial.' : ''}`, at: +nowOf(ctx) + 2, date, entryIds: [], summary: true, ask: 'none' });
+  await putMsg(ctx, { id: uid8(), role: 'remi', text: quiet ? `That’s ${date === logicalDate(nowOf(ctx)) ? 'today' : fmtDay(date)} wrapped up.` : `That’s ${date === logicalDate(nowOf(ctx)) ? 'today' : fmtDay(date)} wrapped up, ${who(ctx)}. Thanks for logging!${miss.length ? ' A few core items were left out, so the day is marked partial.' : ''}`, at: +nowOf(ctx) + 2, date, entryIds: [], summary: true, ask: 'none' });
 }
 let acT = null;
 function autoCloseSoon() { clearTimeout(acT); acT = setTimeout(autoClose, 1500); }
@@ -876,7 +881,7 @@ function summaryHTML(ctx, date) {
   const c = k => es.filter(e => e.kind === k);
   const bms = c('bm').sort(byTime), pain = c('pain'), well = c('wellbeing'), doses = c('dose');
   const d = ctx.days[date] || {};
-  const rows = [['Meals', c('meal').length ? `${c('meal').length} logged` : 'none'], [hasOstomy() ? 'Pouch' : 'Bowel movements', bms.length ? `${bms.length} (${bms.map(b => b.data.bristol ? 'type ' + b.data.bristol : '?').join(', ')})` : 'none'], ['Worst pain', pain.length ? `${Math.max(...pain.map(p => p.data.score))}/10` : '—'], ['Feeling', well.length ? label(WELL, String(well[well.length - 1].data.score)) : '—'], ['Medications', doses.length ? doses.map(x => `${x.data.med}: ${label(DOSE, x.data.status).toLowerCase()}`).join(', ') : '—']];
+  const rows = [['Meals', c('meal').length ? `${c('meal').length} logged` : 'none'], [ostOf(ctx) ? 'Pouch' : 'Bowel movements', bms.length ? `${bms.length} (${bms.map(b => b.data.bristol ? 'type ' + b.data.bristol : '?').join(', ')})` : 'none'], ['Worst pain', pain.length ? `${Math.max(...pain.map(p => p.data.score))}/10` : '—'], ['Feeling', well.length ? label(WELL, String(well[well.length - 1].data.score)) : '—'], ['Medications', doses.length ? doses.map(x => `${x.data.med}: ${label(DOSE, x.data.status).toLowerCase()}`).join(', ') : '—']];
   return `<div class="scard"><b>${esc(fmtDay(date))}</b>${d.partial ? ' <span class="tag">partial</span>' : ''}<dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl><small class="soft">Your score for this day arrives with scoring (step D3).</small></div>`;
 }
 function giContact() { const ct = S.p.careTeam.filter(c => c.phone); return ct.find(c => /gi|gastro/i.test(c.role || '')) || ct[0] || null; }
@@ -913,7 +918,7 @@ function dayPanel(ctx, date) {
   const status = /closed/.test(d.status || '') ? `${d.status === 'auto_closed' ? 'Auto-closed' : 'Closed'}${d.partial ? ' · partial' : ''}${d.updated ? ' · updated' : ''}` : 'Open';
   const doseItems = ctxMeds(ctx, date).filter(m => ['daily', 'multi'].includes(m.schedule?.type));
   return `<h2 class="row" style="justify-content:space-between">${esc(fmtDay(date))} <span class="tag">${esc(status)}</span></h2>
-  <h3>Core checklist</h3><ul class="checklist">${chk(hasOstomy() ? 'Pouch output' : 'Bowel movements (time, type, blood, urgency)', mk('bm'))}${chk('Meals', mk('meals'))}${chk('Worst pain', mk('pain'))}${chk('Well-being', mk('wellbeing'))}${doseItems.map(m => chk(`${m.name} dose`, mk('dose:' + m.id))).join('')}</ul>
+  <h3>Core checklist</h3><ul class="checklist">${chk(ostOf(ctx) ? 'Pouch output' : 'Bowel movements (time, type, blood, urgency)', mk('bm'))}${chk('Meals', mk('meals'))}${chk('Worst pain', mk('pain'))}${chk('Well-being', mk('wellbeing'))}${doseItems.map(m => chk(`${m.name} dose`, mk('dose:' + m.id))).join('')}</ul>
   <h3 style="margin-top:14px">Entries</h3>${es.length ? `<div class="cards">${es.map(e => cardHTML(ctx, e, date)).join('')}</div>` : '<p class="soft">Nothing logged for this day yet.</p>'}
   <div class="row" style="margin-top:10px"><button class="ghost small" data-act="e-add" data-ctx="${ctx.key}" data-date="${esc(date)}">Add an entry</button></div>`;
 }
@@ -1064,7 +1069,7 @@ function stResults() {
   return `<p><b>${pass} of ${r.checks.length} checks passed</b> · run ${esc(new Date(r.at).toLocaleString())} · test day ${esc(fmtDay(r.T))}</p>${dbLine}<ul class="checks">${r.checks.map(({ t, ok, d }) => `<li class="${ok ? 'ok' : 'bad'}"><b>${ok ? '✓' : '✗'} ${esc(t)}</b>${d ? `<br><small>${esc(d)}</small>` : ''}</li>`).join('')}</ul>${(r.log || []).length ? `<p class="err">${esc(r.log.join(' · '))}</p>` : ''}`;
 }
 function selftestView() {
-  return `<div class="head"><div><h1>Scripted test check-in</h1><p class="soft">Runs a scripted day through the real chat (Claude, on your account) in a separate test area of your database, so your own log isn’t touched. ${TEST_SCRIPT.length} steps, about 12 Claude calls. The test uses a made-up medication (Mesalamine 2.4 g daily).</p></div>
+  return `<div class="head"><div><h1>Scripted test check-in</h1><p class="soft">Runs a scripted day through the real chat (Claude, on your account) in a separate test area of your database, so your own log isn’t touched. ${TEST_SCRIPT.length} steps, about 12 Claude calls. It talks to Claude as a made-up user (Sam, 29, ulcerative colitis, taking Mesalamine 2.4 g daily), so none of your own details are sent.</p></div>
   <div class="row"><button class="pink" data-act="st-run"${ST.running ? ' disabled' : ''}>Run the scripted test</button><button class="ghost" data-act="st-clear"${ST.running ? ' disabled' : ''}>Clear test data</button></div></div>
   <div class="panels ci"><section class="panel s5"><h2>Results</h2><div id="st-results">${stResults()}</div>
   <h3 style="margin-top:16px">Script</h3><ol class="script">${TEST_SCRIPT.map(s => `<li><small>${s.at[0] ? 'Next day ' : ''}${esc(fmtTime(s.at[1]))}</small> ${s.start ? '<i>Taps “Start check-in”</i>' : s.widget ? `<i>Taps “${esc(label(WELL, s.widget[1]))}” on the well-being scale</i>` : s.close ? '<i>Taps “Wrap up today”</i>' : esc(s.text)}</li>`).join('')}</ol></section>

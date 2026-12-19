@@ -31,11 +31,13 @@
   async function json(turns) {
     await new Promise(r => setTimeout(r, 150));
     const rules = turns[0].content, last = turns[turns.length - 1].content;
+    window.mockLastPrompt = rules; // lets a test read exactly what would be sent to Claude
     const missing = [...rules.split('\nSTILL MISSING (')[1].split('APP NOTE')[0].split('Reply with')[0].matchAll(/^- (\S+?): /gm)].map(m => m[1]).filter(k => k !== 'nothing');
     const full = /This is a full check-in|backfilling/.test(rules);
     const meds = [...rules.split('\nMEDICATIONS (')[1].split('NOW:')[0].matchAll(/^- ([^:]+): ([^,]+),/gm)].map(m => ({ id: m[1], name: m[2] }));
     const out = { reply: '', entries: [], updates: [], deletes: [], skips: [], ask: 'none', urgent: null, crisis: false, close: false };
-    if (last.startsWith('[The user just opened')) { out.ask = missing[0] || 'none'; out.reply = `[mock] Evening! Let's fill in the rest. (asking about ${out.ask})`; return out; }
+    const q = k => k === "none" ? "" : k === "new:bristol" || /:bristol$/.test(k) ? " Which Bristol type was it?" : /blood$/.test(k) ? " Was there any blood?" : /urgency$/.test(k) ? " How urgent was it?" : k === "bm" ? " Any bowel movements so far today?" : k === "pain" ? " How bad was your worst belly pain today, 0 to 10?" : k === "wellbeing" ? " How are you feeling overall today?" : k === "meals" ? " What have you eaten today?" : k.startsWith("dose:") ? " Did you take your medication?" : "";
+    if (last.startsWith('[The user just opened')) { out.ask = missing[0] || 'none'; out.reply = `[mock] Evening! Let's fill in the rest.${q(out.ask)}`; return out; }
     const text = last.replace(/^NEWEST MESSAGE \(sent [^)]*\): /, ''); const lo = text.toLowerCase();
     const t = tm(text);
     if (/breakfast|eggs/.test(lo)) out.entries.push({ kind: 'meal', day: 0, time: t || '08:00', meal: 'breakfast', items: ['2 scrambled eggs', '1 slice toast', '1 coffee'], caffeine: 1 });
@@ -51,7 +53,7 @@
     const left = missing.filter(k => !(k === 'meals' && out.entries.some(e => e.kind === 'meal')) && !(k === 'pain' && out.entries.some(e => e.kind === 'pain')) && !(k.startsWith('dose:') && out.entries.some(e => e.kind === 'dose')));
     if (full && !out.reply) out.ask = left[0] || 'none';
     const nb = out.entries.find(e => e.kind === "bm" && (e.bristol == null || e.blood == null || e.urgency == null)); if (full && nb && !out.reply) out.ask = nb.bristol == null ? "new:bristol" : nb.blood == null ? "new:blood" : "new:urgency";
-    if (!out.reply) out.reply = `[mock] Got it: logged ${out.entries.length} item(s).${out.ask !== 'none' ? ` Next question about ${out.ask}?` : ''}`;
+    if (!out.reply) out.reply = `[mock] ${out.entries.length === 0 ? "Okay." : out.entries.length === 1 ? "Got it, logged that." : "Got it, logged " + out.entries.length + " things."}${q(out.ask)}`;
     return out;
   }
   window.mockSample = Object.assign(async t => ({ text: '[mock]', truncated: false }), { json });
