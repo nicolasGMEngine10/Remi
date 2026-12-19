@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "remi-local-test",
+      "runtimeExecutable": "/usr/bin/ruby",
+      "runtimeArgs": ["-run", "-e", "httpd", "/private/tmp/claude-502/s/779256539264/scratchpad/remi-test", "-b", "127.0.0.1", "-p", "8765"],
+      "port": 8765
+    }
+  ]
+}

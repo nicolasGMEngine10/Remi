@@ -1,0 +1,46 @@
+Notes:
+- Add in report a supplement recommendation based on symptoms (i.e. take a charcoal binder if having increased urgency in bowl movemnts but take far away from when medication is take). Make sure to create a schedule for when to take the suppliments throught the day (such as first thing in the morning on an empty stomach or after a meal) 
+- add in AI generated grocery list for patient to help find foods in grocery stores that they can tolerate based on their symptoms and disease
+
+
+
+
+--- Prompt 1 ---
+I have an idea for a new app/website to help people with their diseases track symptoms and make lifestyle recommendations based on tailored health tracking and results. I want to first start off by writing a complete and detailed prd to fully grasp the product I want to develop. I want to focus on IBD patients for now, where IBD patents can input what they ate every day in parallel with them loggin in quality and frequency of bowl movements in that day along with other health symptoms. I want the users to be able to track symptoms in graphs over time to visually show health trends. I also want there to be a user score out of 100 that shows up on the users profile to track how the users feel overall as they embark on their health journey. I also want there to be a feature where an AI tool generates health reports that detail patterns noticed in daily lifestyle choices and health (such as noticing a certain type of food is correlating to worse sysmptoms) as well as the report giving recommendations on what to improve in daily habits/lifestyle as well as where the disease progression is going(is it getting better or worse). I want the interface that the patients log this info in to be either by microphone or by texting. I want the user to feel like they are talking to a cute character, with the ability later down the app developement to allow for users to interchange different characters to "talk to" when logging in infomration. I want the logging info page to be on tab of many on the bottom of the phonescreen, where the interface is a guided conversation of how the patient is feeling. I want the AI to provide feedback and suggestions in this conversation that helps the patient be thorough and asks for clarifications on information or asks for missing information. the next tab on the bottom will be the trends tab, showing trends in health pattersn that the AI will tailor for the individual and their disease. the next tab will be their generatorated report that updates every time a user puts in data. the next tab will be a nutrition profile to show what nutrients the user ate in the day (this feature will be later in the app development). and then the last tab will be the settings tab where the user can fix things like user infomration, notifications, etc. Please ask me more clarifying questions to help fill this prd out to be as complete as needed for me to send to claude code to eventually build.
+
+
+--- Prompt 2 ---
+1.1 both
+1.2 teens too
+1.3 only us, english only
+1.4 patients to be able to share reports to whoever they want (should open the option to share by email, sms, so on (similar to the functionallity of how I click the share betton on a link website in my apple os or a photo and all the options appear)
+2.5 app first (primarily apple os) and then website
+2.6 no preference, claude api is good for now
+2.7 logging in should work without internet, sync once connected to internet
+2.8 apple health/google fit later
+3.9 I agree with the outline you suggested
+3.10 log in should be flexibile for both options, I want the data and report to evolve as user provides more info. 
+3.11 check in should take as long as the user wants it too. Ai should be guiding the conversation to ensure it captures the necessary info. 
+3.12 For now the character can focus on reply only in text. later feature should be voice back option. press to talk option.
+3.13 I want users to take photo of meal to proactively estimate food nutrient profile and meal ingredient list, but still have user confirm in order to ensure accuracy. I Also want the user to be able to post picture of stool as well and have the AI take notes of the quality of it and give it a rating on the bristol stool chart along with the users own rating on the bristol stool chart. 
+3.14 users should be able to edit or backfill past days
+4.15 Lets make the character a cute cartoon gut shaped mascot (with later development allowing the users to pick from a few different characters or even upload their own
+4.16 character should stay static for now
+4.17 characters will be free for the time being
+5.18 I want the score to be overall based on how well the person ate according to an overall health diet, how well the person was feeling, how well the symptoms were, quality of stool, and consistency of engagement with the app. I want their to be a separate tab at the bottom that breaks up the overall score into these type of sub categories. I also want there to be a separate category for the Harvey bradshow index score and the partial mayo score as well.
+5.19 score is recalculated at the end of the day once the user has completed the logging for the day
+5.20 score should be private with the option to share, similar to the reports.
+6.21 charts i agree with suggestion
+6.22 I agree with suggestion
+6.23 Please come up with suggestion for confidence rating on reports. do consider delayed effects
+6.24 report symptoms trends only, maybe vague clinical suggestions.
+7.25 Warning sign should be a pop up style notification on the users profile if serious medical issues are detected, but should not interrupt normal flow. I want to priotize this being a tool to simply help health data and info to capture trends and help the patient manage their already known disease.
+7.26 AI should comment on medication in order to determine if it is working as intended or if it is wearing off based on trends.
+7.27 users should be able to flag recommendations and give feedback in order to tailor their experience (this should be a cautious feature though, I don't want users with bad judgement to ultimately change how I intended the product to interact and work with the users)
+8.28 This will be a personal/portfolio project for now, with the intention to launch this service publicly later. Lets focus on launching publicly complications and legalitys for later prompts and development phases
+8.29 I want the app to be free for now with some features like the nutrition profile of food or character customizability to be paid only when publicly launched. 
+8.30 Healthi will be the current working name for now. maybe provide suggestions
+9.31 sign up should collect basic profile info, name, birthday, address, country, city, zip code, email, phone number, family health history, official diagnosis, allergies, etc.
+9.32 notifications should be dialy log reminders and weekly report is ready streaks
+9.33 yes for both
+9.34 agree to your suggestions, building will be solo for now with claude code
