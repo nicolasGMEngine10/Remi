@@ -17,7 +17,7 @@ Scope: **Phase 1 only** (Desktop app). Remi is a Claude artifact installed on th
 | D7 | not started | — | |
 
 Artifact: **Remi**, slug `1e38cc2b-610b-41d9-95e1-2b76e317d343`, https://claude.ai/artifact/4jTCJqoiMqmfVSzwPnmFJ2
-Source: `app/` (`index.html`, `app.css`, `app.js`) in the GitHub repo `remi` (private), published with `publish_files`. Paths in these notes are relative to the repo root.
+Source: `app/` (`index.html`, `app.css`, `app.js`) in the private GitHub repo https://github.com/nicolasGMEngine10/Remi (branch `main`), published to the artifact with `publish_files`. Paths in these notes are relative to the repo root.
 Declared capabilities: `db`, `user`, `desktop` (manifest lists `notifications`), `ui: {claims: "all"}`, and since D2 `sample`, `dictation`, `tts`. Add `downloads` in D7 (and `sample: {images: true}` in D6): declare first, then publish the code that uses them.
 
 ## How the app is built (D1)
@@ -162,3 +162,4 @@ Assumptions made where the PRD (written mostly for the iPhone app) doesn't fit a
 12. **One JSON reply instead of page tools.** Each turn is one `sample.json` call returning `{reply, entries, updates, deletes, skips, ask, urgent, crisis, close}`, validated by code. This replaces Decision 4's multi-round tool calls, which take several round trips per message. Same rule: invalid values are dropped, never saved.
 13. **Safety rules double-checked in code.** Urgent rules U1–U7 and self-harm wording are matched by code on every message as well as flagged by Claude, so a card shows even if the model misses it. False positives are possible ("Not relevant" records that).
 14. **Scripted test sandbox.** The test runs under `profile/sandbox/test/…` with a made-up medication, so it never touches the real log or medication list; "Clear test data" removes it.
+15. **Repo layout and Git (2026-12-18).** The project lives in the private repo `nicolasGMEngine10/Remi`: `app/` (what gets published to the artifact), `docs/` (PRD, these notes, goals, drafts), `tools/local-test/` (mock runtime test page), `screenshots/`. The real-data screenshots are included because the repo is private; leave them out if it is ever made public. Commits use the GitHub no-reply email, not a personal address. Commit and push after each step, once its NOTES.md update is done.
